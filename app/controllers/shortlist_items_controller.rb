@@ -44,6 +44,8 @@ class ShortlistItemsController < AuthenticatedController
     end
   rescue ActiveRecord::RecordNotFound
     redirect_to shortlists_path, alert: "Shortlist not found."
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_back fallback_location: shortlist_path(shortlist), alert: e.record.errors.full_messages.to_sentence
   end
 
   def update

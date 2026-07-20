@@ -130,9 +130,9 @@ _Video interview analysis not completed._
 
 ---
 
-## Recruiter Notes
+## HR Notes
 
-<%= @candidate.recruiter_notes.presence || "_No notes recorded._" %>
+<%= @candidate.hr_notes.present? ? @candidate.hr_notes.to_plain_text : "_No notes recorded._" %>
 
 ---
 

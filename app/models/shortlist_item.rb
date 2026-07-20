@@ -51,6 +51,12 @@ class ShortlistItem < ApplicationRecord
       (shareable.respond_to?(:client_summary) ? shareable.client_summary : nil)
   end
 
+  # Splits the flowing client_summary paragraph into sentences for bullet
+  # display — the underlying text is prose, not pre-structured data.
+  def client_summary_points
+    client_summary.to_s.split(/(?<=[.!?])\s+/).map(&:strip).reject(&:blank?)
+  end
+
   def structured_feedback
     candidate&.structured_feedback ||
       cv_analysis&.structured_feedback ||

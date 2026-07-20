@@ -48,10 +48,13 @@
     <%# Add to shortlist %>
     <% _linked_candidate = @video_analysis.candidate %>
     <% _use_candidate_path = _linked_candidate&.cv_analysis&.completed? %>
+    <%# Org-wide, not current_user-only — any teammate may have already
+        shortlisted this candidate (matches ShortlistItemsController#create's
+        own scoping and candidates/show.html.erb's @shortlist_item lookup). %>
     <% _existing_item = if _linked_candidate
-         ShortlistItem.joins(:shortlist).where(shortlists: { user_id: current_user.id }).find_by(candidate_id: _linked_candidate.id)
+         ShortlistItem.joins(:shortlist).where(shortlists: { organization_id: current_organization.id }).find_by(candidate_id: _linked_candidate.id)
        else
-         ShortlistItem.joins(:shortlist).where(shortlists: { user_id: current_user.id }).find_by(shareable_type: "VideoAnalysis", shareable_id: @video_analysis.id)
+         ShortlistItem.joins(:shortlist).where(shortlists: { organization_id: current_organization.id }).find_by(shareable_type: "VideoAnalysis", shareable_id: @video_analysis.id)
        end %>
     <% if _existing_item %>
       <%= link_to shortlist_path(_existing_item.shortlist),
@@ -61,7 +64,12 @@
         ✓ Shortlisted — <%= _existing_item.shortlist.title %>
       <% end %>
     <% else %>
-      <% shortlists = current_user.shortlists.order(:title) %>
+      <% _va_client_id = (_linked_candidate&.job_role || @video_analysis.job_role)&.client_id %>
+      <%# Org-wide, not current_user-only — see comment above. %>
+      <% shortlists = current_organization.shortlists.order(:title) %>
+      <%# Mirror ShortlistItem#candidate_client_matches_shortlist: only offer shortlists
+          the server would actually accept for this client. %>
+      <% shortlists = shortlists.where(client_id: [ nil, _va_client_id ]) if _va_client_id.present? %>
       <% if shortlists.any? %>
         <% _compliance_flags = [] %>
         <% _linked_cv_fb = _linked_candidate&.cv_analysis&.structured_feedback || {} %>
@@ -89,7 +97,7 @@
                 </select>
               </div>
               <% unless _use_candidate_path %>
-                <% cv_analyses = current_user.cv_analyses.where(status: "completed").order(:candidate_name) %>
+                <% cv_analyses = current_organization.cv_analyses.where(status: "completed").order(:candidate_name) %>
                 <% if cv_analyses.any? %>
                   <div style="margin-bottom: 0.65rem;">
                     <label style="font-size: 0.78rem; font-weight: 500; color: #555; display: block; margin-bottom: 0.3rem;">

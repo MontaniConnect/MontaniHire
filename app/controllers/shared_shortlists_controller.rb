@@ -46,7 +46,9 @@ class SharedShortlistsController < ActionController::Base
                         cv_analysis: { cv_attachment: :blob },
                         candidate: [
                           :cv_analysis,
-                          { video_analysis: { video_attachment: :blob } }
+                          { video_analysis: { video_attachment: :blob } },
+                          { technical_assessment_files_attachments: :blob },
+                          :rich_text_technical_assessment_notes
                         ]
                       )
                       .find(params[:id])

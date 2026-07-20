@@ -242,4 +242,39 @@ class ShortlistItemTest < ActiveSupport::TestCase
 
     assert_not item.final_interview_no_show?
   end
+
+  # ── client_summary_points ───────────────────────────────────────────────────
+
+  test "client_summary_points splits a multi-sentence paragraph into individual sentences" do
+    user      = build_user
+    candidate = build_candidate_with_analyses(
+      user,
+      cv_signals: { "client_summary" => "First point here. Second point here! Third point here?" }
+    )
+    item = build_item(build_shortlist(user), candidate)
+
+    assert_equal(
+      [ "First point here.", "Second point here!", "Third point here?" ],
+      item.client_summary_points
+    )
+  end
+
+  test "client_summary_points does not split on non-sentence-ending periods" do
+    user      = build_user
+    candidate = build_candidate_with_analyses(
+      user,
+      cv_signals: { "client_summary" => "10+ years at Bruntwork, COMMIT Offshore (Israel), and elsewhere. Second sentence." }
+    )
+    item = build_item(build_shortlist(user), candidate)
+
+    assert_equal 2, item.client_summary_points.size
+  end
+
+  test "client_summary_points returns an empty array when client_summary is blank" do
+    user      = build_user
+    candidate = build_candidate(user)
+    item      = build_item(build_shortlist(user), candidate)
+
+    assert_equal [], item.client_summary_points
+  end
 end

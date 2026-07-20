@@ -48,7 +48,34 @@
 <% if @item.client_summary.present? %>
   <div class="card">
     <h2 style="margin: 0 0 0.75rem;">Profile</h2>
-    <p style="font-size: 0.93rem; color: #333; line-height: 1.75; margin: 0;"><%= @item.client_summary %></p>
+    <ul style="margin: 0; padding-left: 1.15rem; font-size: 0.93rem; color: #333; line-height: 1.75;">
+      <% @item.client_summary_points.each do |point| %>
+        <li><%= point %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%# ── Technical Assessment ── %>
+<% candidate = @item.candidate %>
+<% if candidate&.technical_assessment_notes&.present? || candidate&.technical_assessment_files&.attached? %>
+  <div class="card">
+    <h2 style="margin: 0 0 0.75rem;">Technical Assessment</h2>
+    <% if candidate.technical_assessment_notes.present? %>
+      <div class="rich-text-content" style="font-size: 0.93rem; color: #333; line-height: 1.75;">
+        <%= candidate.technical_assessment_notes %>
+      </div>
+    <% end %>
+    <% if candidate.technical_assessment_files.attached? %>
+      <ul style="list-style: none; padding: 0; margin: 0.75rem 0 0; display: flex; flex-direction: column; gap: 0.4rem;">
+        <% candidate.technical_assessment_files.each do |file| %>
+          <li>
+            <%= link_to "↓ #{file.filename}", rails_blob_path(file, disposition: "attachment"),
+                  style: "color: #0369a1; font-size: 0.88rem;" %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
   </div>
 <% end %>
 

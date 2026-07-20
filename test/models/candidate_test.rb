@@ -362,4 +362,57 @@ class CandidateTest < ActiveSupport::TestCase
 
     assert_equal "pending", item.reload.client_status
   end
+
+  # ── technical_assessment_notes / hr_notes (rich text) ──────────────────────
+
+  test "technical_assessment_notes and hr_notes round-trip as rich text" do
+    c = build_candidate
+    c.update!(technical_assessment_notes: "<div>Scored 9/10 on the take-home.</div>",
+              hr_notes: "<div>Excellent communicator.</div>")
+
+    c.reload
+    assert_match "Scored 9/10 on the take-home.", c.technical_assessment_notes.to_plain_text
+    assert_match "Excellent communicator.", c.hr_notes.to_plain_text
+  end
+
+  test "rich text fields are blank by default" do
+    c = build_candidate
+    assert_not c.technical_assessment_notes.present?
+    assert_not c.hr_notes.present?
+  end
+
+  # ── technical_assessment_files / hr_note_files (has_many_attached) ─────────
+
+  test "technical_assessment_files accepts multiple attachments" do
+    c = build_candidate
+    c.technical_assessment_files.attach(io: StringIO.new("a"), filename: "one.pdf", content_type: "application/pdf")
+    c.technical_assessment_files.attach(io: StringIO.new("b"), filename: "two.pdf", content_type: "application/pdf")
+
+    c.reload
+    assert_equal 2, c.technical_assessment_files.count
+    assert c.technical_assessment_files.attached?
+    assert c.technical_assessment_files.all? { |f| f.blob.present? }
+  end
+
+  test "attaching files does not replace previously attached files" do
+    c = build_candidate
+    c.technical_assessment_files.attach(io: StringIO.new("a"), filename: "first.pdf", content_type: "application/pdf")
+    c.reload
+    c.technical_assessment_files.attach(io: StringIO.new("b"), filename: "second.pdf", content_type: "application/pdf")
+
+    filenames = c.reload.technical_assessment_files.map { |f| f.filename.to_s }
+    assert_equal %w[first.pdf second.pdf].sort, filenames.sort
+  end
+
+  test "purging one attachment leaves the others intact" do
+    c = build_candidate
+    c.hr_note_files.attach(io: StringIO.new("a"), filename: "keep.txt", content_type: "text/plain")
+    c.hr_note_files.attach(io: StringIO.new("b"), filename: "remove.txt", content_type: "text/plain")
+
+    c.reload
+    c.hr_note_files.find { |f| f.filename.to_s == "remove.txt" }.purge
+
+    remaining = c.reload.hr_note_files.map { |f| f.filename.to_s }
+    assert_equal [ "keep.txt" ], remaining
+  end
 end

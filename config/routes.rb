@@ -92,6 +92,16 @@ Rails.application.routes.draw do
         patch :update_timeline,     to: "candidates/communications#update_timeline"
         post  :sync_calendar,       to: "candidates/communications#sync_calendar"
       end
+      scope :documents do
+        patch  :update_technical_assessment, to: "candidates/documents#update_technical_assessment"
+        delete "technical_assessment_files/:attachment_id",
+               to: "candidates/documents#destroy_technical_assessment_file",
+               as: :destroy_technical_assessment_file
+        patch  :update_hr_notes, to: "candidates/documents#update_hr_notes"
+        delete "hr_note_files/:attachment_id",
+               to: "candidates/documents#destroy_hr_note_file",
+               as: :destroy_hr_note_file
+      end
     end
   end
 

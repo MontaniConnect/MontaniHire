@@ -119,6 +119,80 @@ class SharedShortlistsControllerTest < ActionDispatch::IntegrationTest
     assert_match shared_shortlist_item_path(@shortlist.token, @item), response.body
   end
 
+  test "show_item renders the client_summary as bullet points" do
+    cv = CvAnalysis.create!(
+      organization: @user.organization, user: @user, job_role: make_job_role,
+      candidate_name: "Bullet Candidate", drive_file_id: "placeholder-#{SecureRandom.hex(4)}",
+      structured_feedback: { "client_summary" => "First sentence here. Second sentence here." }
+    )
+    @candidate.update!(cv_analysis: cv)
+    verify_session!
+
+    get shared_shortlist_item_path(@shortlist.token, @item)
+
+    assert_response :success
+    assert_match "<li>First sentence here.</li>", response.body
+    assert_match "<li>Second sentence here.</li>", response.body
+  end
+
+  test "show_item renders technical assessment when present" do
+    @candidate.update!(technical_assessment_notes: "<div>Scored 9/10 on the take-home.</div>")
+    @candidate.technical_assessment_files.attach(
+      io: StringIO.new("report"), filename: "assessment.pdf", content_type: "application/pdf"
+    )
+    verify_session!
+
+    get shared_shortlist_item_path(@shortlist.token, @item)
+
+    assert_response :success
+    assert_match "Technical Assessment", response.body
+    assert_match "Scored 9/10 on the take-home.", response.body
+    assert_match "assessment.pdf", response.body
+  end
+
+  test "show_item does not render a technical assessment section when absent" do
+    verify_session!
+
+    get shared_shortlist_item_path(@shortlist.token, @item)
+
+    assert_response :success
+    refute_match "Technical Assessment", response.body
+  end
+
+  test "show_item does not raise when the item has no linked candidate" do
+    cv = CvAnalysis.create!(
+      organization: @user.organization, user: @user, job_role: make_job_role,
+      candidate_name: "Bare CV Candidate", drive_file_id: "placeholder-#{SecureRandom.hex(4)}"
+    )
+    bare_item = ShortlistItem.create!(shortlist: @shortlist, cv_analysis: cv, client_status: "pending")
+    verify_session!
+
+    get shared_shortlist_item_path(@shortlist.token, bare_item)
+
+    assert_response :success
+    refute_match "Technical Assessment", response.body
+  end
+
+  test "show_item never renders HR Notes content to the client" do
+    @candidate.update!(hr_notes: "CONFIDENTIAL_INTERNAL_NOTE_MARKER")
+    verify_session!
+
+    get shared_shortlist_item_path(@shortlist.token, @item)
+
+    assert_response :success
+    refute_match "CONFIDENTIAL_INTERNAL_NOTE_MARKER", response.body
+  end
+
+  test "show never renders HR Notes content to the client" do
+    @candidate.update!(hr_notes: "CONFIDENTIAL_INTERNAL_NOTE_MARKER", pipeline_stage: "final_interview")
+    verify_session!
+
+    get shared_shortlist_path(@shortlist.token)
+
+    assert_response :success
+    refute_match "CONFIDENTIAL_INTERNAL_NOTE_MARKER", response.body
+  end
+
   test "show_item returns 404 for an item on a different shortlist" do
     other_shortlist = Shortlist.create!(
       user: @user, organization: @user.organization,

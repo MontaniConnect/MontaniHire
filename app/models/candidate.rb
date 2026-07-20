@@ -7,6 +7,11 @@ class Candidate < ApplicationRecord
   has_many   :shortlist_items, dependent: :nullify
   has_one    :slot_booking,   dependent: :destroy
 
+  has_rich_text :technical_assessment_notes
+  has_rich_text :hr_notes
+  has_many_attached :technical_assessment_files
+  has_many_attached :hr_note_files
+
   STAGES = %w[cv_review preliminary_interview client_interview final_interview not_invited rejected hired offer_declined not_selected].freeze
 
   STAGE_CLIENT_STATUS = {

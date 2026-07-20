@@ -129,7 +129,13 @@
             ✓ Shortlisted — <%= @shortlist_item.shortlist.title %>
           <% end %>
         <% else %>
-          <% _shortlists = current_user.shortlists.order(:title) %>
+          <% _candidate_client_id = @candidate.job_role&.client_id %>
+          <%# Org-wide, not current_user-only — any teammate can add to any shortlist
+              in the organization (matches ShortlistItemsController#create's own scoping). %>
+          <% _shortlists = current_organization.shortlists.order(:title) %>
+          <%# Mirror ShortlistItem#candidate_client_matches_shortlist: only offer shortlists
+              the server would actually accept for this candidate's client. %>
+          <% _shortlists = _shortlists.where(client_id: [ nil, _candidate_client_id ]) if _candidate_client_id.present? %>
           <% _cv_fb = @candidate.cv_feedback %>
           <% _compliance_flags = [] %>
           <% Array(_cv_fb["credential_flags"]).each { |f| _compliance_flags << "Credential flag: #{f}" } %>
@@ -602,6 +608,51 @@
 
 <% end %>
 
+<%# Technical Assessment — conducted outside the system, visible to the client on the shared shortlist %>
+<div class="card" style="margin-top: 1.25rem;">
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+    <h2 style="margin: 0; font-size: 1rem;">Technical Assessment</h2>
+    <details style="position: relative; display: inline-block;">
+      <summary style="list-style: none; cursor: pointer; font-size: 0.75rem; color: #888; text-decoration: underline;">Edit</summary>
+      <div style="position: absolute; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 0.75rem; min-width: 420px; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+        <%= form_with model: @candidate, url: update_technical_assessment_candidate_path(@candidate),
+                      method: :patch, multipart: true do |f| %>
+          <%= f.rich_text_area :technical_assessment_notes %>
+          <div style="margin-top: 0.5rem;">
+            <label style="font-size: 0.78rem; color: #888; display: block; margin-bottom: 0.25rem;">
+              Attach files (score reports, code samples, PDFs…)
+            </label>
+            <input type="file" name="technical_assessment_files[]" multiple style="font-size: 0.82rem;">
+          </div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 0.5rem;">
+            <%= f.submit "Save", class: "btn", style: "padding: 0.4rem 0.9rem; font-size: 0.82rem;" %>
+          </div>
+        <% end %>
+      </div>
+    </details>
+  </div>
+
+  <% if @candidate.technical_assessment_notes.present? %>
+    <div class="rich-text-content"><%= @candidate.technical_assessment_notes %></div>
+  <% else %>
+    <p style="font-size: 0.85rem; color: #bbb; margin: 0;">No technical assessment recorded yet.</p>
+  <% end %>
+
+  <% if @candidate.technical_assessment_files.attached? %>
+    <ul style="list-style: none; padding: 0; margin: 0.75rem 0 0; display: flex; flex-direction: column; gap: 0.4rem;">
+      <% @candidate.technical_assessment_files.each do |file| %>
+        <li style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem;">
+          <%= link_to file.filename.to_s, rails_blob_path(file, disposition: "attachment"), style: "color: #0369a1;" %>
+          <%= button_to "Remove", destroy_technical_assessment_file_candidate_path(@candidate, attachment_id: file.id),
+                method: :delete, class: "btn",
+                style: "padding: 0.15rem 0.5rem; font-size: 0.72rem; background: #999;",
+                data: { turbo_confirm: "Remove #{file.filename}?" } %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>
+
 <%# ── Pipeline Timeline ── %>
 <div class="card" style="padding: 1.25rem 1.5rem; margin-bottom: 1.25rem;">
   <h2 style="margin-bottom: 1rem;">Pipeline Timeline</h2>
@@ -630,19 +681,22 @@
   <% end %>
 </div>
 
-<%# Recruiter Notes — internal only, never shown to clients %>
+<%# HR Notes — internal only, never shown to clients %>
 <div class="card" style="margin-top: 1.25rem;">
   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
-    <h2 style="margin: 0; font-size: 1rem;">Recruiter Notes</h2>
+    <h2 style="margin: 0; font-size: 1rem;">HR Notes</h2>
     <details style="position: relative; display: inline-block;">
       <summary style="list-style: none; cursor: pointer; font-size: 0.75rem; color: #888; text-decoration: underline;">Edit</summary>
-      <div style="position: absolute; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 0.75rem; min-width: 360px; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
-        <%= form_with url: update_recruiter_notes_candidate_path(@candidate), method: :patch do |f| %>
-          <%= f.text_area :recruiter_notes,
-                value: @candidate.recruiter_notes,
-                rows: 5,
-                placeholder: "Add internal notes about this candidate's CV, interview, or overall impression…",
-                style: "width: 100%; padding: 0.5rem 0.65rem; border: 1px solid #ddd; border-radius: 6px; font-size: 0.85rem; resize: vertical; box-sizing: border-box;" %>
+      <div style="position: absolute; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 0.75rem; min-width: 420px; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+        <%= form_with model: @candidate, url: update_hr_notes_candidate_path(@candidate),
+                      method: :patch, multipart: true do |f| %>
+          <%= f.rich_text_area :hr_notes %>
+          <div style="margin-top: 0.5rem;">
+            <label style="font-size: 0.78rem; color: #888; display: block; margin-bottom: 0.25rem;">
+              Attach files
+            </label>
+            <input type="file" name="hr_note_files[]" multiple style="font-size: 0.82rem;">
+          </div>
           <div style="display: flex; justify-content: flex-end; margin-top: 0.5rem;">
             <%= f.submit "Save", class: "btn", style: "padding: 0.4rem 0.9rem; font-size: 0.82rem;" %>
           </div>
@@ -650,10 +704,24 @@
       </div>
     </details>
   </div>
-  <% if @candidate.recruiter_notes.present? %>
-    <div style="font-size: 0.88rem; color: #444; line-height: 1.65; white-space: pre-wrap;"><%= @candidate.recruiter_notes %></div>
+  <% if @candidate.hr_notes.present? %>
+    <div class="rich-text-content"><%= @candidate.hr_notes %></div>
   <% else %>
     <p style="font-size: 0.85rem; color: #bbb; margin: 0;">No notes yet. Click Edit to add internal remarks about this candidate.</p>
+  <% end %>
+
+  <% if @candidate.hr_note_files.attached? %>
+    <ul style="list-style: none; padding: 0; margin: 0.75rem 0 0; display: flex; flex-direction: column; gap: 0.4rem;">
+      <% @candidate.hr_note_files.each do |file| %>
+        <li style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem;">
+          <%= link_to file.filename.to_s, rails_blob_path(file, disposition: "attachment"), style: "color: #0369a1;" %>
+          <%= button_to "Remove", destroy_hr_note_file_candidate_path(@candidate, attachment_id: file.id),
+                method: :delete, class: "btn",
+                style: "padding: 0.15rem 0.5rem; font-size: 0.72rem; background: #999;",
+                data: { turbo_confirm: "Remove #{file.filename}?" } %>
+        </li>
+      <% end %>
+    </ul>
   <% end %>
 </div>
 
