@@ -79,6 +79,7 @@ Rails.application.configure do
 
   # Allow requests from the Railway-assigned domain (and any custom domain you add).
   config.hosts << ENV["RAILWAY_PUBLIC_DOMAIN"] if ENV["RAILWAY_PUBLIC_DOMAIN"].present?
+  config.hosts << ENV["CUSTOM_DOMAIN"] if ENV["CUSTOM_DOMAIN"].present?
 
   # Exclude the healthcheck path from host authorization — Railway's internal
   # healthcheck system sends requests from a different host than the public domain.
