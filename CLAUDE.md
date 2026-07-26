@@ -67,7 +67,12 @@ Production uses a **Web application** OAuth client type (not Desktop) registered
 
 Both callback URLs must be registered under Authorized redirect URIs:
 - `http://localhost:3000/auth/google/callback` (development)
-- `https://montanihire-production.up.railway.app/auth/google/callback` (production)
+- `https://hire.montani.app/auth/google/callback` (production — custom domain, current)
+- `https://montanihire-production.up.railway.app/auth/google/callback` (legacy Railway subdomain; keep registered as long as it still resolves)
+
+`GOOGLE_BROWSER_API_KEY`'s **Website restrictions** (Google Cloud Console → Credentials → the browser key → Set an application restriction → Website restrictions) must separately include `https://hire.montani.app/*`. This is a different setting from the OAuth redirect URIs above and is easy to miss on a domain change — a mismatch here doesn't break OAuth, it breaks the Drive Picker with a "The API key is invalid" dialog (root-caused 2026-07-26 when the app moved to the `hire.montani.app` custom domain and this wasn't updated).
+
+**On any future domain change**, update both of the above in Google Cloud Console — redirect URIs and API key website restrictions are configured independently and neither implies the other.
 
 ENV vars required on both web and worker:
 - `GOOGLE_CLIENT_ID` — `ENV.fetch`, raises `KeyError` if missing
