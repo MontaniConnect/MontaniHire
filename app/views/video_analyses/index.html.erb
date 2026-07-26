@@ -74,29 +74,32 @@
           </thead>
           <tbody>
             <% analyses.each do |va| %>
-              <tr style="cursor: pointer;" data-href="<%= video_analysis_path(va) %>">
-                <td style="font-weight: 500;"><%= va.display_name.titleize %></td>
-                <td>
-                  <% ep = va.episode_score %>
-                  <% if ep.present? %>
-                    <% _s = va.episode_score
-                       ep_rec_label, ep_rec_tc, ep_rec_bg =
-                         if _s.nil?           then [nil, nil, nil]
-                         elsif _s >= 7.5      then ["Comprehensive", "#166534", "#dcfce7"]
-                         elsif _s >= 5.0      then ["Substantive",   "#854d0e", "#fef9c3"]
-                         else                      ["Superficial",   "#991b1b", "#fee2e2"]
-                         end %>
-                    <span style="font-weight: 700;"><%= ep %>/10</span>
-                    <% if ep_rec_label %>
-                      <span style="font-size: 0.72rem; font-weight: 600; color: <%= ep_rec_tc %>; background: <%= ep_rec_bg %>; border-radius: 4px; padding: 0.1rem 0.4rem; margin-left: 0.35rem;"><%= ep_rec_label %></span>
+              <% row_link = "display: block; padding: 0.85rem 1.25rem; color: inherit; text-decoration: none;" %>
+              <tr>
+                <td style="font-weight: 500; padding: 0;"><%= link_to video_analysis_path(va), style: row_link do %><%= va.display_name.titleize %><% end %></td>
+                <td style="padding: 0;">
+                  <%= link_to video_analysis_path(va), style: row_link do %>
+                    <% ep = va.episode_score %>
+                    <% if ep.present? %>
+                      <% _s = va.episode_score
+                         ep_rec_label, ep_rec_tc, ep_rec_bg =
+                           if _s.nil?           then [nil, nil, nil]
+                           elsif _s >= 7.5      then ["Comprehensive", "#166534", "#dcfce7"]
+                           elsif _s >= 5.0      then ["Substantive",   "#854d0e", "#fef9c3"]
+                           else                      ["Superficial",   "#991b1b", "#fee2e2"]
+                           end %>
+                      <span style="font-weight: 700;"><%= ep %>/10</span>
+                      <% if ep_rec_label %>
+                        <span style="font-size: 0.72rem; font-weight: 600; color: <%= ep_rec_tc %>; background: <%= ep_rec_bg %>; border-radius: 4px; padding: 0.1rem 0.4rem; margin-left: 0.35rem;"><%= ep_rec_label %></span>
+                      <% end %>
+                    <% else %>
+                      <span style="color: #bbb;">—</span>
                     <% end %>
-                  <% else %>
-                    <span style="color: #bbb;">—</span>
                   <% end %>
                 </td>
-                <td><span class="badge badge-<%= va.status %>"><%= va.status %></span></td>
-                <td style="color: #999; font-size: 0.85rem;"><%= time_ago_in_words(va.created_at) %> ago</td>
-                <td class="js-stop-prop">
+                <td style="padding: 0;"><%= link_to video_analysis_path(va), style: row_link do %><span class="badge badge-<%= va.status %>"><%= va.status %></span><% end %></td>
+                <td style="padding: 0; color: #999; font-size: 0.85rem;"><%= link_to video_analysis_path(va), style: row_link do %><%= time_ago_in_words(va.created_at) %> ago<% end %></td>
+                <td>
                   <%= button_to "✕", video_analysis_path(va),
                         method: :delete,
                         data: { turbo_confirm: "Delete interview analysis for #{va.display_name.titleize}? The candidate record will be kept." },
@@ -124,12 +127,4 @@
       this.form.submit();
     });
   }
-  document.addEventListener("DOMContentLoaded", function() {
-    document.querySelectorAll("tr[data-href]").forEach(function(row) {
-      row.addEventListener("click", function() { window.location = row.dataset.href })
-    })
-    document.querySelectorAll("td.js-stop-prop").forEach(function(td) {
-      td.addEventListener("click", function(e) { e.stopPropagation() })
-    })
-  })
 </script>

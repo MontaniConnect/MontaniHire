@@ -206,15 +206,6 @@
 
   document.getElementById("cv-tab-drive").addEventListener("click", cvSwitchToDrive)
 
-  document.addEventListener("DOMContentLoaded", function() {
-    document.querySelectorAll("tr[data-href]").forEach(function(row) {
-      row.addEventListener("click", function() { window.location = row.dataset.href })
-    })
-    document.querySelectorAll("td.js-stop-prop").forEach(function(td) {
-      td.addEventListener("click", function(e) { e.stopPropagation() })
-    })
-  })
-
   <% if @cv_analysis&.drive_file_id.present? %>
   document.addEventListener("DOMContentLoaded", function() { cvSwitchToDrive() })
   <% end %>
@@ -252,25 +243,28 @@
           </thead>
           <tbody>
             <% analyses.each do |ca| %>
-              <tr style="cursor: pointer;" data-href="<%= cv_analysis_path(ca) %>">
-                <td style="font-weight: 500;"><%= ca.display_name.titleize %></td>
-                <td>
-                  <% cf = ca.cv_fit_score %>
-                  <% if cf %>
-                    <% cv_rec_label = cf >= 7.5 ? "High Match" : cf >= 5.0 ? "Moderate Match" : "Low Match" %>
-                    <% cv_rec_tc = cf >= 7.5 ? "#166534" : cf >= 5.0 ? "#854d0e" : "#991b1b" %>
-                    <% cv_rec_bg = cf >= 7.5 ? "#dcfce7" : cf >= 5.0 ? "#fef9c3" : "#fee2e2" %>
-                    <span style="font-weight: 700;"><%= cf %>/10</span>
-                    <% if cv_rec_label %>
-                      <span style="font-size: 0.72rem; font-weight: 600; color: <%= cv_rec_tc %>; background: <%= cv_rec_bg %>; border-radius: 4px; padding: 0.1rem 0.4rem; margin-left: 0.35rem;"><%= cv_rec_label %></span>
+              <% row_link = "display: block; padding: 0.85rem 1.25rem; color: inherit; text-decoration: none;" %>
+              <tr>
+                <td style="font-weight: 500; padding: 0;"><%= link_to cv_analysis_path(ca), style: row_link do %><%= ca.display_name.titleize %><% end %></td>
+                <td style="padding: 0;">
+                  <%= link_to cv_analysis_path(ca), style: row_link do %>
+                    <% cf = ca.cv_fit_score %>
+                    <% if cf %>
+                      <% cv_rec_label = cf >= 7.5 ? "High Match" : cf >= 5.0 ? "Moderate Match" : "Low Match" %>
+                      <% cv_rec_tc = cf >= 7.5 ? "#166534" : cf >= 5.0 ? "#854d0e" : "#991b1b" %>
+                      <% cv_rec_bg = cf >= 7.5 ? "#dcfce7" : cf >= 5.0 ? "#fef9c3" : "#fee2e2" %>
+                      <span style="font-weight: 700;"><%= cf %>/10</span>
+                      <% if cv_rec_label %>
+                        <span style="font-size: 0.72rem; font-weight: 600; color: <%= cv_rec_tc %>; background: <%= cv_rec_bg %>; border-radius: 4px; padding: 0.1rem 0.4rem; margin-left: 0.35rem;"><%= cv_rec_label %></span>
+                      <% end %>
+                    <% else %>
+                      <span style="color: #bbb;">—</span>
                     <% end %>
-                  <% else %>
-                    <span style="color: #bbb;">—</span>
                   <% end %>
                 </td>
-                <td><span class="badge badge-<%= ca.status %>"><%= ca.status %></span></td>
-                <td style="color: #999; font-size: 0.85rem;"><%= time_ago_in_words(ca.created_at) %> ago</td>
-                <td class="js-stop-prop" style="text-align: right;">
+                <td style="padding: 0;"><%= link_to cv_analysis_path(ca), style: row_link do %><span class="badge badge-<%= ca.status %>"><%= ca.status %></span><% end %></td>
+                <td style="padding: 0; color: #999; font-size: 0.85rem;"><%= link_to cv_analysis_path(ca), style: row_link do %><%= time_ago_in_words(ca.created_at) %> ago<% end %></td>
+                <td style="text-align: right;">
                   <%= button_to cv_analysis_path(ca), method: :delete,
                         form: { data: { turbo_confirm: "Remove #{ca.display_name.titleize}? This cannot be undone." } },
                         style: "background: none; border: none; cursor: pointer; color: #ccc; font-size: 1rem; padding: 0.25rem 0.5rem; line-height: 1;",
