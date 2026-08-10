@@ -77,4 +77,4 @@ end
 
 gem "rack-attack", "~> 6.8"
 
-gem "redis", "~> 5.4"
+gem "redis", "~> 6.0"
